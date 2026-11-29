@@ -19,7 +19,6 @@ pre: " <b> 1.10. </b> "
 | 5   | - Team work: keep running the FCAJ project | 19/11/2026 | 19/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/16><br><https://github.com/TuanRus/RoomLedger/pull/17><br><https://github.com/TuanRus/RoomLedger/pull/24><br><https://github.com/TuanRus/RoomLedger/pull/25><br><https://github.com/TuanRus/RoomLedger/pull/27><br><https://github.com/TuanRus/RoomLedger/pull/28> |
 | 6   | - Team work: keep running the FCAJ project | 20/11/2026 | 20/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/29><br><https://github.com/TuanRus/RoomLedger/pull/30> |
 | Sun | - Team work: keep running the FCAJ project (RoomLedger) <br>- Infra: RDS Multi-AZ for prod, add an SQS queue for photo processing, add the prod stage per architecture v8.5.2 <br>- Trim features: remove AI photo comparison at move-out, drop the unused contract-terms prompt | 22/11/2026 | 22/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/22><br><https://github.com/TuanRus/RoomLedger/pull/33><br><https://github.com/TuanRus/RoomLedger/pull/34><br><https://github.com/TuanRus/RoomLedger/pull/35> |
-| 2   | - Team work: keep running the FCAJ project (RoomLedger) | 23/11/2026 | 23/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/36> |
 
 ### Week 10 Achievements:
 

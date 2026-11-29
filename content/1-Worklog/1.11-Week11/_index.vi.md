@@ -17,12 +17,13 @@ pre: " <b> 1.11. </b> "
 | 2   | - Làm việc nhóm: tiếp tục chạy project FCAJ (RoomLedger) <br>- Chỉnh sửa lại tài liệu project (proposal, architecture) | 23/11/2026 | 23/11/2026 | |
 | 4   | - Làm việc nhóm: tiếp tục chạy project FCAJ (RoomLedger) <br>- Cùng team kết nối API giữa frontend và backend | 25/11/2026 | 25/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/38><br><https://github.com/TuanRus/RoomLedger/pull/39> |
 | 5   | - Làm việc nhóm: tiếp tục chạy project FCAJ (RoomLedger) <br>- Cùng team hoàn thiện kết nối frontend với API backend | 26/11/2026 | 26/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/40><br><https://github.com/TuanRus/RoomLedger/pull/41><br><https://github.com/TuanRus/RoomLedger/pull/42> |
-| 6   | - Làm việc nhóm: tiếp tục chạy project FCAJ (RoomLedger) <br>- Đẩy từng phần của project lên AWS để chuẩn bị test end-to-end và quay video demo trong cuối tuần cùng team| 27/11/2026 | 27/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/43> |
-| 7   | - Làm việc nhóm: tiếp tục chạy workshop FCAJ (RoomLedger) <br>- Cùng team test end-to-end trên AWS và fix bug | 28/11/2026 | 28/11/2026 | |
+| 6   | - Làm việc nhóm: tiếp tục chạy project FCAJ (RoomLedger) <br>- Đẩy từng phần của project lên AWS để chuẩn bị test end-to-end và quay video demo trong cuối tuần cùng team | 27/11/2026 | 27/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/43> |
+| 7   | - Làm việc nhóm: tiếp tục chạy project FCAJ (RoomLedger) <br>- Cùng team test end-to-end trên AWS và fix bug | 28/11/2026 | 28/11/2026 | |
+| CN  | - Làm việc nhóm: tiếp tục chạy project FCAJ (RoomLedger) <br>- Cùng team hoàn thành project và quay video demo | 29/11/2026 | 29/11/2026 | |
 
 ### Kết quả đạt được tuần 11:
 
-* TODO:
+* Hoàn thành project FCAJ (RoomLedger) và quay video demo project
 
 ### Khó khăn & cách giải quyết:
 

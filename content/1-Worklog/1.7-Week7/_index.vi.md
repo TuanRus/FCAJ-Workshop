@@ -28,8 +28,8 @@ pre: " <b> 1.7. </b> "
 
 ### Khó khăn & cách giải quyết:
 
-* Vẫn đang mong lung về ý tưởn project
+* Vẫn đang mông lung về ý tưởng project
 
 ### Kế hoạch tuần tới:
-* chôt ý tưởng với team
+* Chốt ý tưởng với team
 * Tìm hiểu về Monitoring và Logging: CloudWatch, CloudTrail và X-Ray theo [roadmap học AWS với Free Tier](https://000001.awsfcaj.com/vi/9-roadmap-h%E1%BB%8Dc-aws-v%E1%BB%9Bi-free-tier/)

@@ -8,7 +8,7 @@ pre: " <b> 1.10. </b> "
 
 ### Mục tiêu tuần 10:
 
-* Hoàn thành BLog 2
+* Hoàn thành Blog 2
 
 ### Các công việc đã triển khai trong tuần:
 | Thứ | Công việc | Ngày bắt đầu | Ngày hoàn thành | Nguồn tài liệu |
@@ -19,7 +19,6 @@ pre: " <b> 1.10. </b> "
 | 5   | - Làm việc nhóm: tiếp tục chạy project FCAJ | 19/11/2026 | 19/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/16><br><https://github.com/TuanRus/RoomLedger/pull/17><br><https://github.com/TuanRus/RoomLedger/pull/24><br><https://github.com/TuanRus/RoomLedger/pull/25><br><https://github.com/TuanRus/RoomLedger/pull/27><br><https://github.com/TuanRus/RoomLedger/pull/28> |
 | 6   | - Làm việc nhóm: tiếp tục chạy project FCAJ | 20/11/2026 | 20/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/29><br><https://github.com/TuanRus/RoomLedger/pull/30> |
 | CN  | - Làm việc nhóm: tiếp tục chạy project FCAJ (RoomLedger) <br>- Hạ tầng: bật RDS Multi-AZ cho prod, thêm hàng đợi SQS cho xử lý ảnh, thêm stage prod theo kiến trúc v8.5.2 <br>- Rút gọn tính năng: bỏ so sánh ảnh bằng AI khi trả phòng, bỏ prompt điều khoản hợp đồng không dùng | 22/11/2026 | 22/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/22><br><https://github.com/TuanRus/RoomLedger/pull/33><br><https://github.com/TuanRus/RoomLedger/pull/34><br><https://github.com/TuanRus/RoomLedger/pull/35> |
-| 2   | - Làm việc nhóm: tiếp tục chạy project FCAJ (RoomLedger) | 23/11/2026 | 23/11/2026 | <https://github.com/TuanRus/RoomLedger/pull/36> |
 
 ### Kết quả đạt được tuần 10:
 
@@ -27,8 +26,8 @@ pre: " <b> 1.10. </b> "
 
 ### Khó khăn & cách giải quyết:
 
-* Deadline project bị trễ so với dự tính Do 1 bạn không hoàn thành nhiệm vụ
+* Deadline project bị trễ so với dự tính do 1 bạn không hoàn thành nhiệm vụ
 
 ### Kế hoạch tuần tới:
 
-* Hoàn Thành Project FCAJ
+* Hoàn thành project FCAJ

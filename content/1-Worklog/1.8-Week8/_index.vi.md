@@ -29,7 +29,7 @@ pre: " <b> 1.8. </b> "
 
 ### Khó khăn & cách giải quyết:
 
-* khá nặng vì chạy project FCJA khá trễ
+* Khá nặng vì chạy project FCAJ khá trễ
 
 ### Kế hoạch tuần tới:
 

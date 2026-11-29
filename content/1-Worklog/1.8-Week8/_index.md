@@ -29,7 +29,7 @@ pre: " <b> 1.8. </b> "
 
 ### Difficulties & Solutions:
 
-* Quite heavy because the FCJA project started quite late
+* Quite heavy because the FCAJ project started quite late
 
 ### Plan for next week:
 
