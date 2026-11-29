@@ -26,11 +26,11 @@ RoomLedger puts locked, two-party-confirmed photo records, AI meter reading and 
 
 ### Benefits and Return on Investment
 
-Landlord and tenant share one move-in record that both have confirmed and nobody can change, including the administrator. Every meter reading has a meter photo behind it, and the paper contract has a scan confirmed by both sides. Benefits are measured on demo data: time to record utilities for 10 rooms (manual versus photo + AI) and AI meter-reading accuracy. Production costs about 80.62 USD/month, roughly 1.6–2.7 USD per room per month. Almost all of it is fixed hourly cost (RDS Multi-AZ, the Cognito Interface endpoint, WAF), so growing from 31 to 51 users barely changes the bill. There is no NAT Gateway or load balancer, S3 traffic uses a free Gateway endpoint, and AI is only used for meter reading with a low-cost model. The app gives both sides a shared basis for negotiation; the project does not claim the record has legal standing in court.
+Landlord and tenant share one move-in record that both have confirmed and nobody can change, including the administrator. Every meter reading has a meter photo behind it, and the paper contract has a scan confirmed by both sides. Benefits are measured on demo data: time to record utilities for 10 rooms (manual versus photo + AI) and AI meter-reading accuracy. Production costs about 80.72 USD/month, roughly 1.6–2.7 USD per room per month. Almost all of it is fixed hourly cost (RDS Multi-AZ, the Cognito Interface endpoint, WAF), so growing from 31 to 51 users barely changes the bill. There is no NAT Gateway or load balancer, S3 traffic uses a free Gateway endpoint, and AI is only used for meter reading with a low-cost model. The app gives both sides a shared basis for negotiation; the project does not claim the record has legal standing in court.
 
 ### 3. Solution Architecture
 
-RoomLedger uses a serverless architecture on AWS with a single production environment in ap-southeast-2 (Sydney). The API, photo-processing, post-confirmation and migrate Lambdas run in private subnets across two Availability Zones with no NAT Gateway and no load balancer. They connect to RDS over TLS with RDS IAM authentication and reach S3 through a Gateway endpoint. Instead of calling EventBridge directly, the API Lambda writes events to an S3 outbox bucket through the Gateway endpoint, and the outbox bucket sends them to EventBridge, so no EventBridge Interface endpoint is needed. The only Interface endpoint is Cognito (one per AZ), used by the post-confirmation Lambda to add users to groups. The AI and notification Lambdas run outside the VPC, so no Bedrock or SES endpoint is needed. All infrastructure is written in AWS CDK (C#) and deployed from GitHub to AWS CloudFormation through OIDC.
+RoomLedger uses a serverless architecture on AWS with a single production environment in ap-southeast-2 (Sydney). The API, photo-processing, meter-prepare, meter-persist, post-confirmation and migrate Lambdas run in private subnets across two Availability Zones with no NAT Gateway and no load balancer. They connect to RDS over TLS with RDS IAM authentication and reach S3 through a Gateway endpoint. Instead of calling EventBridge directly, the API Lambda writes events to an S3 outbox bucket through the Gateway endpoint, and the outbox bucket sends them to EventBridge, so no EventBridge Interface endpoint is needed. The only Interface endpoint is Cognito (one per AZ), used by the post-confirmation Lambda to add users to groups. The AI and notification Lambdas run outside the VPC, so no Bedrock or SES endpoint is needed. All infrastructure is written in AWS CDK (C#) and deployed from GitHub to AWS CloudFormation through OIDC.
 
 ![RoomLedger Architecture](/images/2-Proposal/roomledger-architecture.png)
 
@@ -40,12 +40,12 @@ RoomLedger uses a serverless architecture on AWS with a single production enviro
 - **AWS WAF**: Regional Web ACL on API Gateway that blocks abnormal traffic and rate-limits requests, including requests that bypass CloudFront.
 - **Amazon Cognito**: Two user pools, one for landlords and tenants, one for administrators with mandatory MFA.
 - **Amazon API Gateway (REST API)**: API entry point with a Cognito authorizer.
-- **AWS Lambda (.NET 8)**: API, photo processing, post-confirmation and migrate inside the VPC; AI meter reading and notifications outside the VPC.
+- **AWS Lambda (.NET 8)**: API, photo processing, meter-prepare/meter-persist, post-confirmation and migrate inside the VPC; AI meter reading and notifications outside the VPC.
 - **Amazon EventBridge**: Receives events from the S3 outbox and incoming buckets and routes them (new photo, record locked, meter reading, settlement, notification).
 - **Amazon SQS**: Photo queue in front of the photo-processing Lambda plus a dead-letter queue, absorbing bursts without losing events.
-- **AWS Step Functions**: Orchestrates meter reading: calls the AI Lambda, retries on failure, then passes the result to the photo-processing Lambda, which saves it to RDS for the landlord to approve.
+- **AWS Step Functions**: Orchestrates meter reading: calls the AI Lambda, retries on failure, then passes the result to the meter-persist Lambda (inside the VPC), which saves it to RDS for the landlord to approve. A meter-prepare Lambda (inside the VPC) first checks that the uploaded photo is a meter photo waiting for AI.
 - **Amazon Bedrock (Claude Haiku 4.5)**: Reads electricity and water meter values from photos; the only place AI is used.
-- **Amazon S3 and S3 Glacier Deep Archive**: Four buckets: incoming (deleted after 7 days), outbox (events, deleted after 7 days), derived (previews, PDFs) and evidence (Object Lock, encrypted with KMS); old evidence moves to Glacier Deep Archive.
+- **Amazon S3 and S3 Intelligent-Tiering**: Four application buckets: incoming (deleted after 7 days), outbox (events, deleted after 7 days), derived (previews and saved photos) and evidence (Object Lock, encrypted with KMS, moved to S3 Intelligent-Tiering so rarely viewed evidence costs less, with no retrieval fee); plus the web bucket behind CloudFront and the CloudTrail log bucket.
 - **Amazon RDS for PostgreSQL**: db.t4g.micro Multi-AZ, 20 GB gp2, encrypted, SSL enforced, IAM authentication.
 - **Amazon VPC**: Private subnets in two AZs, Gateway endpoint for S3, Interface endpoint for Cognito in each AZ; no NAT Gateway.
 - **AWS Systems Manager Parameter Store**: Model ID and prompt for the AI Lambda, changeable without redeploying.
@@ -78,7 +78,7 @@ The project is built in four phases during the five implementation weeks:
 
 **Technical Requirements**
 
-- Frontend: Angular, Angular Material and WebCrypto; desktop UI for landlords and administrators, mobile UI for tenants.
+- Frontend: Angular (standalone components, signals) and WebCrypto; desktop UI for landlords and administrators, mobile UI for tenants.
 - Backend: .NET 8 on Lambda: ASP.NET Core and EF Core (Npgsql) for the API; separate Lambdas for photo processing (Magick.NET for HEIC to JPEG, EXIF), Bedrock calls through the AWS SDK for .NET, and PDF generation with QuestPDF.
 - Infrastructure: AWS CDK (C#), GitHub Actions with OIDC, one team AWS account in ap-southeast-2 with AWS Budgets alerts.
 - Dataset: move-in and move-out photos of two real rooms, about 30 meter photos (mechanical, digital, water) with known values, and a few sample contract scans.
@@ -97,7 +97,7 @@ The project is built in four phases during the five implementation weeks:
 
 ### 6. Budget Estimation
 
-The estimate was made with the AWS Pricing Calculator for Asia Pacific (Sydney), production running 24/7 across 2 AZs, 31–51 active users per month, Before Discount rates. Removing the EventBridge and Secrets Manager Interface endpoints (replaced by the S3 outbox and RDS IAM authentication) lowered the estimate from 99.60 to 80.62 USD/month, a saving of about 19 USD/month.
+The estimate was made with the AWS Pricing Calculator for Asia Pacific (Sydney), production running 24/7 across 2 AZs, 31–51 active users per month, Before Discount rates. Removing the EventBridge and Secrets Manager Interface endpoints (replaced by the S3 outbox and RDS IAM authentication) lowered the estimate from 99.60 to 80.72 USD/month, a saving of about 19 USD/month.
 
 ### Infrastructure Costs
 
@@ -105,7 +105,7 @@ The estimate was made with the AWS Pricing Calculator for Asia Pacific (Sydney),
   - Amazon RDS for PostgreSQL: $42.75/month (db.t4g.micro Multi-AZ 730 hours $37.23, 20 GB gp2 Multi-AZ storage $5.52)
   - Amazon VPC: $18.98/month (Cognito Interface endpoint in 2 AZs, 1,460 hours; 0.1 GB processed)
   - AWS WAF: $10.01/month (1 Web ACL $5.00, 5 rules $5.00, 20,000 requests)
-  - Amazon CloudWatch: $4.64/month (1 dashboard $3.00, 15 alarms $1.50, about 0.2 GB of logs)
+  - Amazon CloudWatch: $4.74/month (1 dashboard $3.00, 16 alarms $1.60, about 0.2 GB of logs)
   - Amazon Bedrock (Claude Haiku 4.5): $1.49/month (input tokens $1.22, output tokens $0.27)
   - AWS KMS: $1.00/month (1 customer managed key, 400 requests)
   - AWS Secrets Manager: $0.80/month (2 secrets including the RDS master password, 200 API requests)
@@ -117,7 +117,7 @@ The estimate was made with the AWS Pricing Calculator for Asia Pacific (Sydney),
   - AWS Lambda (ARM), API Gateway, SES, CloudTrail, EventBridge, SNS: $0.10/month (11,000 API requests, 100 emails)
   - Amazon Cognito: $0.00/month (31–51 MAU within the free tier)
 
-Total: $80.62/month, $967.44/12 months
+Total: $80.72/month, $968.64/12 months
 
 ### 7. Risk Assessment
 

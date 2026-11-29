@@ -26,11 +26,11 @@ RoomLedger gộp biên bản ảnh được khóa và hai bên cùng xác nhận
 
 ### Lợi ích và hoàn vốn đầu tư (ROI)
 
-Chủ trọ và người thuê dùng chung một biên bản nhận phòng mà cả hai đã xác nhận và không ai sửa được, kể cả quản trị viên. Mỗi chỉ số điện nước đều có ảnh đồng hồ đi kèm, và hợp đồng giấy có bản scan được hai bên xác nhận. Lợi ích được đo trên dữ liệu demo: thời gian ghi điện nước cho 10 phòng (thủ công so với chụp ảnh + AI) và độ chính xác khi AI đọc đồng hồ. Môi trường production tốn khoảng 80,62 USD/tháng, tương đương 1,6–2,7 USD mỗi phòng mỗi tháng. Gần như toàn bộ là chi phí cố định theo giờ (RDS Multi-AZ, Interface endpoint cho Cognito, WAF), nên tăng từ 31 lên 51 người dùng hầu như không đổi hóa đơn. Không dùng NAT Gateway hay load balancer, lưu lượng S3 đi qua Gateway endpoint miễn phí, và AI chỉ dùng cho việc đọc đồng hồ với một model giá thấp. Ứng dụng cho hai bên một cơ sở chung để thương lượng; dự án không khẳng định biên bản có giá trị pháp lý trước tòa.
+Chủ trọ và người thuê dùng chung một biên bản nhận phòng mà cả hai đã xác nhận và không ai sửa được, kể cả quản trị viên. Mỗi chỉ số điện nước đều có ảnh đồng hồ đi kèm, và hợp đồng giấy có bản scan được hai bên xác nhận. Lợi ích được đo trên dữ liệu demo: thời gian ghi điện nước cho 10 phòng (thủ công so với chụp ảnh + AI) và độ chính xác khi AI đọc đồng hồ. Môi trường production tốn khoảng 80,72 USD/tháng, tương đương 1,6–2,7 USD mỗi phòng mỗi tháng. Gần như toàn bộ là chi phí cố định theo giờ (RDS Multi-AZ, Interface endpoint cho Cognito, WAF), nên tăng từ 31 lên 51 người dùng hầu như không đổi hóa đơn. Không dùng NAT Gateway hay load balancer, lưu lượng S3 đi qua Gateway endpoint miễn phí, và AI chỉ dùng cho việc đọc đồng hồ với một model giá thấp. Ứng dụng cho hai bên một cơ sở chung để thương lượng; dự án không khẳng định biên bản có giá trị pháp lý trước tòa.
 
 ### 3. Kiến trúc giải pháp
 
-RoomLedger dùng kiến trúc serverless trên AWS với một môi trường production duy nhất tại ap-southeast-2 (Sydney). Các Lambda API, xử lý ảnh, post-confirmation và migrate chạy trong private subnet trên hai Availability Zone, không có NAT Gateway và không có load balancer. Chúng kết nối RDS qua TLS với xác thực RDS IAM và truy cập S3 qua Gateway endpoint. Thay vì gọi thẳng EventBridge, Lambda API ghi sự kiện vào bucket S3 outbox qua Gateway endpoint, và bucket outbox gửi chúng sang EventBridge, nên không cần Interface endpoint cho EventBridge. Interface endpoint duy nhất là Cognito (mỗi AZ một endpoint), được Lambda post-confirmation dùng để thêm người dùng vào nhóm. Lambda AI và Lambda thông báo chạy ngoài VPC nên không cần endpoint cho Bedrock hay SES. Toàn bộ hạ tầng được viết bằng AWS CDK (C#) và được deploy từ GitHub lên AWS CloudFormation qua OIDC.
+RoomLedger dùng kiến trúc serverless trên AWS với một môi trường production duy nhất tại ap-southeast-2 (Sydney). Các Lambda API, xử lý ảnh, meter-prepare, meter-persist, post-confirmation và migrate chạy trong private subnet trên hai Availability Zone, không có NAT Gateway và không có load balancer. Chúng kết nối RDS qua TLS với xác thực RDS IAM và truy cập S3 qua Gateway endpoint. Thay vì gọi thẳng EventBridge, Lambda API ghi sự kiện vào bucket S3 outbox qua Gateway endpoint, và bucket outbox gửi chúng sang EventBridge, nên không cần Interface endpoint cho EventBridge. Interface endpoint duy nhất là Cognito (mỗi AZ một endpoint), được Lambda post-confirmation dùng để thêm người dùng vào nhóm. Lambda AI và Lambda thông báo chạy ngoài VPC nên không cần endpoint cho Bedrock hay SES. Toàn bộ hạ tầng được viết bằng AWS CDK (C#) và được deploy từ GitHub lên AWS CloudFormation qua OIDC.
 
 ![Kiến trúc RoomLedger](/images/2-Proposal/roomledger-architecture.png)
 
@@ -40,12 +40,12 @@ RoomLedger dùng kiến trúc serverless trên AWS với một môi trường pr
 - **AWS WAF**: Web ACL loại regional gắn vào API Gateway, chặn lưu lượng bất thường và giới hạn tần suất request, kể cả các request đi vòng qua CloudFront.
 - **Amazon Cognito**: Hai user pool, một cho chủ trọ và người thuê, một cho quản trị viên với MFA bắt buộc.
 - **Amazon API Gateway (REST API)**: Điểm vào API với Cognito authorizer.
-- **AWS Lambda (.NET 8)**: API, xử lý ảnh, post-confirmation và migrate chạy trong VPC; AI đọc đồng hồ và gửi thông báo chạy ngoài VPC.
+- **AWS Lambda (.NET 8)**: API, xử lý ảnh, meter-prepare/meter-persist, post-confirmation và migrate chạy trong VPC; AI đọc đồng hồ và gửi thông báo chạy ngoài VPC.
 - **Amazon EventBridge**: Nhận sự kiện từ bucket S3 outbox và bucket incoming rồi định tuyến chúng (ảnh mới, khóa biên bản, đọc chỉ số, quyết toán, thông báo).
 - **Amazon SQS**: Hàng đợi ảnh đứng trước Lambda xử lý ảnh cùng một dead-letter queue, hấp thụ lưu lượng tăng đột biến mà không mất sự kiện.
-- **AWS Step Functions**: Điều phối việc đọc chỉ số: gọi Lambda AI, thử lại khi lỗi, rồi chuyển kết quả cho Lambda xử lý ảnh để lưu vào RDS chờ chủ trọ duyệt.
+- **AWS Step Functions**: Điều phối việc đọc chỉ số: gọi Lambda AI, thử lại khi lỗi, rồi chuyển kết quả cho Lambda meter-persist (trong VPC) để lưu vào RDS chờ chủ trọ duyệt. Trước đó Lambda meter-prepare (trong VPC) kiểm tra ảnh vừa tải lên có phải ảnh đồng hồ đang chờ AI không.
 - **Amazon Bedrock (Claude Haiku 4.5)**: Đọc chỉ số đồng hồ điện nước từ ảnh; đây là nơi duy nhất dùng AI.
-- **Amazon S3 và S3 Glacier Deep Archive**: Bốn bucket: incoming (xóa sau 7 ngày), outbox (sự kiện, xóa sau 7 ngày), derived (ảnh xem trước, PDF) và evidence (Object Lock, mã hóa bằng KMS); bằng chứng cũ chuyển sang Glacier Deep Archive.
+- **Amazon S3 và S3 Intelligent-Tiering**: Bốn bucket ứng dụng: incoming (xóa sau 7 ngày), outbox (sự kiện, xóa sau 7 ngày), derived (ảnh xem trước và ảnh đã lưu) và evidence (Object Lock, mã hóa bằng KMS, chuyển sang S3 Intelligent-Tiering để bằng chứng ít xem tốn ít tiền hơn, không mất phí truy xuất); cùng bucket web phía sau CloudFront và bucket log của CloudTrail.
 - **Amazon RDS for PostgreSQL**: db.t4g.micro Multi-AZ, 20 GB gp2, mã hóa, bắt buộc SSL, xác thực IAM.
 - **Amazon VPC**: Private subnet ở hai AZ, Gateway endpoint cho S3, Interface endpoint cho Cognito ở mỗi AZ; không có NAT Gateway.
 - **AWS Systems Manager Parameter Store**: Model ID và prompt cho Lambda AI, đổi được mà không cần deploy lại.
@@ -78,7 +78,7 @@ Dự án được xây dựng theo bốn giai đoạn trong năm tuần triển 
 
 **Yêu cầu kỹ thuật**
 
-- Frontend: Angular, Angular Material và WebCrypto; giao diện desktop cho chủ trọ và quản trị viên, giao diện mobile cho người thuê.
+- Frontend: Angular (standalone component, signals) và WebCrypto; giao diện desktop cho chủ trọ và quản trị viên, giao diện mobile cho người thuê.
 - Backend: .NET 8 trên Lambda: ASP.NET Core và EF Core (Npgsql) cho API; các Lambda riêng cho xử lý ảnh (Magick.NET chuyển HEIC sang JPEG, đọc EXIF), gọi Bedrock qua AWS SDK for .NET, và tạo PDF bằng QuestPDF.
 - Hạ tầng: AWS CDK (C#), GitHub Actions với OIDC, một tài khoản AWS chung của nhóm tại ap-southeast-2 có cảnh báo AWS Budgets.
 - Dữ liệu: ảnh nhận phòng và trả phòng của hai phòng thật, khoảng 30 ảnh đồng hồ (cơ, điện tử, nước) với chỉ số đã biết, và vài bản scan hợp đồng mẫu.
@@ -97,7 +97,7 @@ Dự án được xây dựng theo bốn giai đoạn trong năm tuần triển 
 
 ### 6. Ước tính ngân sách
 
-Chi phí được ước tính bằng AWS Pricing Calculator cho khu vực Asia Pacific (Sydney), production chạy 24/7 trên 2 AZ, 31–51 người dùng hoạt động mỗi tháng, theo giá trước chiết khấu (Before Discount). Việc bỏ Interface endpoint cho EventBridge và Secrets Manager (thay bằng S3 outbox và xác thực RDS IAM) giúp giảm ước tính từ 99,60 xuống 80,62 USD/tháng, tiết kiệm khoảng 19 USD/tháng.
+Chi phí được ước tính bằng AWS Pricing Calculator cho khu vực Asia Pacific (Sydney), production chạy 24/7 trên 2 AZ, 31–51 người dùng hoạt động mỗi tháng, theo giá trước chiết khấu (Before Discount). Việc bỏ Interface endpoint cho EventBridge và Secrets Manager (thay bằng S3 outbox và xác thực RDS IAM) giúp giảm ước tính từ 99,60 xuống 80,72 USD/tháng, tiết kiệm khoảng 19 USD/tháng.
 
 ### Chi phí hạ tầng
 
@@ -105,7 +105,7 @@ Chi phí được ước tính bằng AWS Pricing Calculator cho khu vực Asia 
   - Amazon RDS for PostgreSQL: $42.75/tháng (db.t4g.micro Multi-AZ 730 giờ $37.23, lưu trữ gp2 Multi-AZ 20 GB $5.52)
   - Amazon VPC: $18.98/tháng (Interface endpoint cho Cognito ở 2 AZ, 1.460 giờ; xử lý 0,1 GB)
   - AWS WAF: $10.01/tháng (1 Web ACL $5.00, 5 rule $5.00, 20.000 request)
-  - Amazon CloudWatch: $4.64/tháng (1 dashboard $3.00, 15 alarm $1.50, khoảng 0,2 GB log)
+  - Amazon CloudWatch: $4.74/tháng (1 dashboard $3.00, 16 alarm $1.60, khoảng 0,2 GB log)
   - Amazon Bedrock (Claude Haiku 4.5): $1.49/tháng (token đầu vào $1.22, token đầu ra $0.27)
   - AWS KMS: $1.00/tháng (1 khóa do khách hàng quản lý, 400 request)
   - AWS Secrets Manager: $0.80/tháng (2 secret, trong đó có mật khẩu master của RDS, 200 lời gọi API)
@@ -117,7 +117,7 @@ Chi phí được ước tính bằng AWS Pricing Calculator cho khu vực Asia 
   - AWS Lambda (ARM), API Gateway, SES, CloudTrail, EventBridge, SNS: $0.10/tháng (11.000 lời gọi API, 100 email)
   - Amazon Cognito: $0.00/tháng (31–51 MAU nằm trong free tier)
 
-Tổng cộng: $80.62/tháng, $967.44/12 tháng
+Tổng cộng: $80.72/tháng, $968.64/12 tháng
 
 ### 7. Đánh giá rủi ro
 
