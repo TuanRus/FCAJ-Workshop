@@ -6,20 +6,22 @@ chapter : false
 pre : " <b> 5.4.2 </b> "
 ---
 
-#### Deploy RDS
+#### 5.4.2.1 Deploy RDS
 
 ```powershell
 cdk deploy roomledger-$STAGE-data @CTX --require-approval never
 aws rds describe-db-instances --db-instance-identifier roomledger-$STAGE --query "DBInstances[0].{Class:DBInstanceClass,Engine:EngineVersion,MultiAZ:MultiAZ,Storage:AllocatedStorage,IamAuth:IAMDatabaseAuthenticationEnabled,Public:PubliclyAccessible,Encrypted:StorageEncrypted,Status:DBInstanceStatus}" --output table
 ```
 
-Creating RDS takes the longest: **12.6 minutes** for Single-AZ in our account; Multi-AZ (`prod`) takes about 20–30 minutes. Expected result: `db.t4g.micro`, PostgreSQL 16, 20 GB, `IamAuth: True`, `Public: False`, `Encrypted: True`, and `MultiAZ: False` for dev (`True` for prod).
+Creating RDS takes the longest: **12.6 minutes** for Single-AZ in our account; Multi-AZ (**prod**) takes about 20–30 minutes. Expected result: **db.t4g.micro**, PostgreSQL 16, 20 GB, **IamAuth: True**, **Public: False**, **Encrypted: True**, and **MultiAZ: False** for dev (**True** for prod).
 
-![Deploy data and RDS configuration](/images/5-Workshop/5.4-Deploy/5.4.2-data-rds.png)
+![Deploy data and RDS configuration](/images/5-Workshop/5.4.2-data-rds.png)
 
-#### Run the migration
+<div align="center"><i>Figure 5.4.2.1: Deploy data and RDS configuration</i></div>
 
-The database starts empty. The `roomledger-<stage>-migrate` Lambda runs inside the VPC, signs in with **RDS IAM authentication** as `roomledger_migrator`, runs the idempotent EF Core script, and grants access to `roomledger_app`, the user the other Lambdas sign in as. On a **new** database these two users do not exist yet, so the **first** run also sends the RDS master password (read from Secrets Manager) as `BootstrapPassword` to create them. The Lambda has no permission to read the secret and never logs it.
+#### 5.4.2.2 Run the migration
+
+The database starts empty. The **roomledger-&lt;stage&gt;-migrate** Lambda runs inside the VPC, signs in with **RDS IAM authentication** as **roomledger_migrator**, runs the idempotent EF Core script, and grants access to **roomledger_app**, the user the other Lambdas sign in as. On a **new** database these two users do not exist yet, so the **first** run also sends the RDS master password (read from Secrets Manager) as **BootstrapPassword** to create them. The Lambda has no permission to read the secret and never logs it.
 
 Run from the repository root:
 
@@ -38,18 +40,17 @@ Get-Content migrate-out.json
 Remove-Item migrate-payload.json, migrate-out.json
 ```
 
-Expected: `"OK"`. The script is idempotent, so later runs are safe; leave out `BootstrapPassword` after the first run. Delete the payload file right away because it contains the password.
+Expected: **"OK"**. The script is idempotent, so later runs are safe; leave out **BootstrapPassword** after the first run. Delete the payload file right away because it contains the password.
 
-![Migration](/images/5-Workshop/5.4-Deploy/5.4.2-migrate.png)
+![Migration](/images/5-Workshop/5.4.2-migrate.png)
 
-{{% notice warning %}}
-**Issues we hit**
+<div align="center"><i>Figure 5.4.2.2: Migration</i></div>
 
-1. `JsonSerializerException ... Path: $.Sql`: in Windows PowerShell 5.1, `Get-Content -Raw` returns a string with extra properties (`PSPath`, `PSDrive`...), so `ConvertTo-Json` turns it into an object. Read the file with `[IO.File]::ReadAllText` instead.
-2. `28P01: password authentication failed for user "roomledger_migrator"`: the database was new and the IAM users did not exist. Send `BootstrapPassword` on the first run as shown above.
+**Issues we hit:**
+1. **JsonSerializerException ... Path: $.Sql**: in Windows PowerShell 5.1, **Get-Content -Raw** returns a string with extra properties (**PSPath**, **PSDrive**...), so **ConvertTo-Json** turns it into an object. Read the file with **[IO.File]::ReadAllText** instead.
+2. **28P01: password authentication failed for user "roomledger_migrator"**: the database was new and the IAM users did not exist. Send **BootstrapPassword** on the first run as shown above.
 
 Neither error ran any SQL, so the database was not affected.
-{{% /notice %}}
 
 If the migration still fails, read the Lambda log:
 
