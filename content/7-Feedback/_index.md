@@ -1,6 +1,6 @@
 ---
 title: "Sharing and Feedback"
-date: 2024-01-01
+date: 2026-11-28
 weight: 7
 chapter: false
 pre: " <b> 7. </b> "
@@ -10,38 +10,48 @@ pre: " <b> 7. </b> "
 
 **1. Working Environment**
 
-TODO: write content
+A good working environment.
 
 **2. Support from Mentor / Team Admin**
 
-TODO: write content
+The mentors and admins were very supportive and enthusiastic, especially Minh, Luc and Khang.
 
 **3. Relevance of Work to Academic Major**
 
-TODO: write content
+The knowledge I received is practical and closely tied to real-world work.
 
 **4. Learning & Skill Development Opportunities**
 
-TODO: write content
+I learned how to deploy real projects.
 
 **5. Company Culture & Team Spirit**
 
-TODO: write content
+A positive, high-standard culture with strong teamwork.
 
 **6. Internship Policies / Benefits**
 
-TODO: write content
+The policies are reasonable and fine for interns.
 
 ### Additional Questions
 
 - What did you find **most satisfying** during your internship?
 
+  The learning materials and knowledge come from real case studies, and the admins point out the gaps in my thinking and help me correct them.
+
 - What do you think the company **should improve** for future interns?
 
+  There should be more sessions where teams share knowledge with each other.
+
 - If recommending to a friend, would you **suggest they intern here**? Why or why not?
+
+  Yes, because the knowledge is very practical.
 
 ### Suggestions & Expectations
 
 - Do you have any suggestions to improve the internship experience?
 
+  Hold more knowledge-sharing sessions between teams.
+
 - Would you like to continue this program in the future?
+
+  Yes.
